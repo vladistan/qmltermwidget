@@ -579,6 +579,11 @@ public slots:
     void simulateMouseRelease(int x, int y, int button, int buttons, int modifiers);
     void simulateMouseDoubleClick(int x, int y, int button, int buttons, int modifiers);
 
+    /**
+     * Opens a URL in the default browser
+     */
+    void openUrl(const QUrl& url, bool fromContextMenu);
+
 signals:
 
     /**
@@ -626,6 +631,11 @@ signals:
 
     void notifyBell(const QString& bell);
     void usesMouseChanged();
+
+    /**
+     * Emitted when a URL is activated (to be opened)
+     */
+    void urlActivated(const QUrl& url, bool fromContextMenu);
 
     // QMLTermWidget
     void sessionChanged();

@@ -49,6 +49,7 @@
 #include <QUrl>
 #include <QMimeData>
 #include <QDrag>
+#include <QDesktopServices>
 
 // KDE
 //#include <kshell.h>
@@ -388,6 +389,12 @@ TerminalDisplay::TerminalDisplay(QQuickItem *parent)
   m_palette = qApp->palette();
 
   setVTFont(m_font);
+
+  // Set up URL filter for clickable links
+  UrlFilter* urlFilter = new UrlFilter();
+  connect(urlFilter, &UrlFilter::activated, this, &TerminalDisplay::urlActivated);
+  connect(urlFilter, &UrlFilter::activated, this, &TerminalDisplay::openUrl);
+  _filterChain->addFilter(urlFilter);
 
   // create scroll bar for scrolling output up and down
   // set the scroll bar's slider to occupy the whole area of the scroll bar initially
@@ -1078,6 +1085,8 @@ void TerminalDisplay::processFilters()
     if (!_screenWindow)
         return;
 
+    qDebug() << "processFilters() called - windowLines:" << _screenWindow->windowLines() << "windowColumns:" << _screenWindow->windowColumns();
+    
     QRegion preUpdateHotSpots = hotSpotRegion();
 
     // use _screenWindow->getImage() here rather than _image because
@@ -1092,6 +1101,12 @@ void TerminalDisplay::processFilters()
     _filterChain->process();
 
     QRegion postUpdateHotSpots = hotSpotRegion();
+    
+    QList<Filter::HotSpot*> spots = _filterChain->hotSpots();
+    qDebug() << "After processing filters, found" << spots.size() << "hotspots";
+    for (Filter::HotSpot* spot : spots) {
+        qDebug() << "  Hotspot from" << spot->startLine() << spot->startColumn() << "to" << spot->endLine() << spot->endColumn() << "type:" << spot->type();
+    }
 
     update( preUpdateHotSpots | postUpdateHotSpots );
 }
@@ -1377,6 +1392,9 @@ void TerminalDisplay::focusInEvent(QFocusEvent*)
 
     if (_hasBlinker)
         _blinkTimer->start();
+    
+    // Process filters after image update to detect URLs and other patterns
+    processFilters();
 }
 
 // QMLTermWidget version. See the upstream commented version for reference.
@@ -2051,9 +2069,8 @@ void TerminalDisplay::mousePressEvent(QMouseEvent* ev)
         emit mouseSignal( 0, charColumn + 1, charLine + 1 +_scrollBar->value() -_scrollBar->maximum() , 0);
       }
 
-      Filter::HotSpot *spot = _filterChain->hotSpotAt(charLine, charColumn);
-      if (spot && spot->type() == Filter::HotSpot::Link)
-          spot->activate(QLatin1String("click-action"));
+      // Single click on URLs: do nothing (no URL activation)
+      qDebug() << "Mouse click at" << charLine << charColumn;
     }
   }
   else if ( ev->button() == Qt::MidButton )
@@ -2496,6 +2513,9 @@ void TerminalDisplay::updateLineProperties()
         return;
 
     _lineProperties = _screenWindow->getLineProperties();
+    
+    // Process filters immediately when line properties change to detect URLs faster
+    processFilters();
 }
 
 void TerminalDisplay::mouseDoubleClickEvent(QMouseEvent* ev)
@@ -2507,6 +2527,22 @@ void TerminalDisplay::mouseDoubleClickEvent(QMouseEvent* ev)
   int charColumn = 0;
 
   getCharacterPosition(ev->pos(),charLine,charColumn);
+
+  // Check if we're double-clicking on a URL hotspot  
+  Filter::HotSpot* spot = _filterChain->hotSpotAt(charLine, charColumn);
+  if (spot && spot->type() == Filter::HotSpot::Link)
+  {
+      qDebug() << "Double-click on URL! Modifiers:" << ev->modifiers();
+      // If Cmd+Double-click, open the URL directly
+      if (ev->modifiers() & Qt::MetaModifier)  // MetaModifier is Cmd key on macOS
+      {
+          qDebug() << "Cmd+Double-click on URL - opening";
+          spot->activate(QLatin1String("open-action"));
+          return;
+      }
+      // Otherwise, just proceed with normal word selection to highlight the URL
+      qDebug() << "Double-click on URL - will highlight";
+  }
 
   QPoint pos(charColumn,charLine);
 
@@ -3580,6 +3616,12 @@ int TerminalDisplay::getScrollbarMaximum()
 int TerminalDisplay::getScrollbarMinimum()
 {
     return _scrollBar->minimum();
+}
+
+void TerminalDisplay::openUrl(const QUrl& url, bool fromContextMenu)
+{
+    Q_UNUSED(fromContextMenu);
+    QDesktopServices::openUrl(url);
 }
 
 QSize TerminalDisplay::getFontMetrics()
