@@ -357,9 +357,6 @@ void RegExpFilter::process()
     const QString* text = buffer();
 
     Q_ASSERT( text );
-    
-    qDebug() << "RegExpFilter processing text length:" << text->length() << "pattern:" << _searchText.pattern();
-    qDebug() << "Text content (first 200 chars):" << text->left(200);
 
     // ignore any regular expressions which match an empty string.
     // otherwise the while loop below will run indefinitely
@@ -469,7 +466,7 @@ void UrlFilter::HotSpot::activate(const QString& actionName)
 //regexp matches:
 // full url:
 // protocolname:// or www. followed by anything other than whitespaces, <, >, ' or ", and ends before whitespaces, <, >, ', ", ], !, comma and dot
-const QRegExp UrlFilter::FullUrlRegExp(QLatin1String("(www\\.(?!\\.)|[a-z][a-z0-9+.-]*://)[^\\s<>'\"]+[^!,\\.\\s<>'\"\\]]"));
+const QRegExp UrlFilter::FullUrlRegExp(QLatin1String("(www\\.(?!\\.)|[a-z][a-z0-9+.-]*://)[^\\s<>'\"]+[^\\s<>'\"\\]]"));
 // email address:
 // [word chars, dots or dashes]@[word chars, dots or dashes].[word chars]
 const QRegExp UrlFilter::EmailAddressRegExp(QLatin1String("\\b(\\w|\\.|-)+@(\\w|\\.|-)+\\.\\w+\\b"));

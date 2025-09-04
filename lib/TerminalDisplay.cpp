@@ -1085,8 +1085,6 @@ void TerminalDisplay::processFilters()
     if (!_screenWindow)
         return;
 
-    qDebug() << "processFilters() called - windowLines:" << _screenWindow->windowLines() << "windowColumns:" << _screenWindow->windowColumns();
-    
     QRegion preUpdateHotSpots = hotSpotRegion();
 
     // use _screenWindow->getImage() here rather than _image because
@@ -1101,12 +1099,6 @@ void TerminalDisplay::processFilters()
     _filterChain->process();
 
     QRegion postUpdateHotSpots = hotSpotRegion();
-    
-    QList<Filter::HotSpot*> spots = _filterChain->hotSpots();
-    qDebug() << "After processing filters, found" << spots.size() << "hotspots";
-    for (Filter::HotSpot* spot : spots) {
-        qDebug() << "  Hotspot from" << spot->startLine() << spot->startColumn() << "to" << spot->endLine() << spot->endColumn() << "type:" << spot->type();
-    }
 
     update( preUpdateHotSpots | postUpdateHotSpots );
 }
@@ -2070,7 +2062,6 @@ void TerminalDisplay::mousePressEvent(QMouseEvent* ev)
       }
 
       // Single click on URLs: do nothing (no URL activation)
-      qDebug() << "Mouse click at" << charLine << charColumn;
     }
   }
   else if ( ev->button() == Qt::MidButton )
@@ -2532,16 +2523,13 @@ void TerminalDisplay::mouseDoubleClickEvent(QMouseEvent* ev)
   Filter::HotSpot* spot = _filterChain->hotSpotAt(charLine, charColumn);
   if (spot && spot->type() == Filter::HotSpot::Link)
   {
-      qDebug() << "Double-click on URL! Modifiers:" << ev->modifiers();
       // If Cmd+Double-click, open the URL directly
       if (ev->modifiers() & Qt::MetaModifier)  // MetaModifier is Cmd key on macOS
       {
-          qDebug() << "Cmd+Double-click on URL - opening";
           spot->activate(QLatin1String("open-action"));
           return;
       }
       // Otherwise, just proceed with normal word selection to highlight the URL
-      qDebug() << "Double-click on URL - will highlight";
   }
 
   QPoint pos(charColumn,charLine);
