@@ -7,8 +7,14 @@ include(lib.pri)
 
 DESTDIR = $$OUT_PWD/QMLTermWidget
 
-DEFINES += HAVE_POSIX_OPENPT HAVE_SYS_TIME_H
+DEFINES += HAVE_POSIX_OPENPT HAVE_SYS_TIME_H HAVE_UTF8PROC
 macx:DEFINES += HAVE_UTMPX _UTMPX_COMPAT HAVE_PTSNAME HAVE_UNLOCKPT HAVE_GRANTPT
+
+# Link with utf8proc for proper emoji/unicode support
+macx {
+    INCLUDEPATH += /usr/local/include
+    LIBS += -L/usr/local/lib -lutf8proc
+}
 
 INCLUDEPATH += $$PWD/lib
 DEPENDPATH  += $$PWD/lib
